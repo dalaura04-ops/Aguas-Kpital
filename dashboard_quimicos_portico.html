@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Químicos — Pórtico Cruda 2025</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d1117; --bg2:#161c26; --bg3:#1c2333; --bg4:#232d40;
+  --border:rgba(255,255,255,.07); --border2:rgba(255,255,255,.12);
+  --text:#dde3f0; --muted:#6b7794; --faint:#3d4560;
+  --blue:#4f9eff; --green:#2ce8a4; --amber:#f5b942; --red:#ff6b6b; --purple:#b78bfa;
+  --font:'DM Sans',sans-serif; --mono:'DM Mono',monospace;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh}
+
+/* ── NAV ── */
+.nav{background:var(--bg2);border-bottom:1px solid var(--border);padding:0 28px;display:flex;align-items:stretch;gap:0;position:sticky;top:0;z-index:200}
+.nav-brand{display:flex;align-items:center;gap:10px;padding:14px 20px 14px 0;border-right:1px solid var(--border);margin-right:16px}
+.nav-dot{width:9px;height:9px;border-radius:50%;background:var(--blue);box-shadow:0 0 8px var(--blue)}
+.nav-title{font-size:14px;font-weight:600;letter-spacing:-.01em}
+.nav-tab{padding:0 22px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;border:none;background:none;display:flex;align-items:center;gap:8px;border-bottom:2px solid transparent;transition:all .2s;white-space:nowrap}
+.nav-tab .num{font-size:10px;background:var(--bg4);padding:2px 7px;border-radius:10px;font-family:var(--mono)}
+.nav-tab:hover{color:var(--text)}
+.nav-tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+.nav-tab.active .num{background:rgba(79,158,255,.15);color:var(--blue)}
+
+/* ── PANELS ── */
+.panel{display:none;padding:28px;max-width:1440px;margin:0 auto}
+.panel.active{display:block}
+
+/* ── KPI ROW ── */
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:28px}
+.kpi{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:18px 20px;position:relative;overflow:hidden}
+.kpi::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--kc,var(--blue));opacity:.65}
+.kpi-lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px}
+.kpi-val{font-size:26px;font-weight:600;letter-spacing:-.02em}
+.kpi-sub{font-size:11px;color:var(--muted);margin-top:3px;font-family:var(--mono)}
+
+/* ── CARDS ── */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:22px 24px}
+.card-hd{font-size:13px;font-weight:500;margin-bottom:16px;color:var(--text)}
+.card-sub{font-size:11px;color:var(--muted);margin-top:-10px;margin-bottom:16px;font-family:var(--mono)}
+
+/* ── GRIDS ── */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+.g32{display:grid;grid-template-columns:2fr 1.2fr;gap:16px;margin-bottom:20px}
+.mb20{margin-bottom:20px}
+
+/* ── CHART WRAP ── */
+.cw{position:relative;width:100%}
+
+/* ── TABS INLINE ── */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tab{font-size:11px;font-family:var(--mono);padding:4px 12px;border-radius:6px;border:1px solid var(--border2);background:transparent;color:var(--muted);cursor:pointer;transition:all .15s}
+.tab:hover{color:var(--text);border-color:rgba(79,158,255,.35)}
+.tab.on{background:rgba(79,158,255,.12);color:var(--blue);border-color:rgba(79,158,255,.35)}
+
+/* ── LEGEND ── */
+.leg{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+.leg-i{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted)}
+.leg-sq{width:9px;height:9px;border-radius:2px}
+
+/* ── OPERATOR TABLE ── */
+.otbl{width:100%;border-collapse:collapse;font-size:12px}
+.otbl th{font-size:10px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;text-align:left;padding:7px 10px;border-bottom:1px solid var(--border)}
+.otbl td{padding:9px 10px;border-bottom:1px solid rgba(255,255,255,.035)}
+.otbl tr:last-child td{border-bottom:none}
+.otbl tr:hover td{background:rgba(255,255,255,.02)}
+.mono{font-family:var(--mono);font-size:11px}
+.pill{font-size:10px;font-family:var(--mono);padding:2px 8px;border-radius:10px;font-weight:500;white-space:nowrap}
+.p-lo{background:rgba(44,232,164,.1);color:#2ce8a4;border:1px solid rgba(44,232,164,.2)}
+.p-md{background:rgba(245,185,66,.1);color:#f5b942;border:1px solid rgba(245,185,66,.2)}
+.p-hi{background:rgba(255,107,107,.1);color:#ff6b6b;border:1px solid rgba(255,107,107,.2)}
+
+/* ── MONTHLY TABLE (Ambiente 2) ── */
+.mtbl{width:100%;border-collapse:collapse;font-size:12px}
+.mtbl th{font-size:10px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding:8px 12px;border-bottom:1px solid var(--border);text-align:right}
+.mtbl th:first-child{text-align:left}
+.mtbl td{padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.03);text-align:right;font-family:var(--mono);font-size:12px}
+.mtbl td:first-child{text-align:left;font-family:var(--font);font-weight:500;font-size:13px;text-transform:capitalize}
+.mtbl tr:hover td{background:rgba(255,255,255,.02)}
+.mtbl tr:last-child td{border-bottom:none}
+.mtbl .hi{color:var(--red)}
+.mtbl .lo{color:var(--green)}
+
+/* ── DAILY DETAIL ── */
+.day-controls{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.day-controls label{font-size:12px;color:var(--muted)}
+select{background:var(--bg3);border:1px solid var(--border2);color:var(--text);font-family:var(--mono);font-size:12px;padding:7px 12px;border-radius:8px;cursor:pointer;outline:none}
+select:focus{border-color:var(--blue)}
+
+/* ── HEATMAP (mini cells) ── */
+.hmap{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:4px}
+.hcell{aspect-ratio:1;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:9px;font-family:var(--mono);color:rgba(255,255,255,.6);cursor:default;transition:transform .1s}
+.hcell:hover{transform:scale(1.15);z-index:10}
+
+/* ── DIVIDER ── */
+.div-label{font-size:11px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;display:flex;align-items:center;gap:10px;margin:28px 0 16px}
+.div-label::after{content:'';flex:1;height:1px;background:var(--border)}
+
+@media(max-width:960px){.kpi-row{grid-template-columns:1fr 1fr}.g2,.g32{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-brand">
+    <div class="nav-dot"></div>
+    <span class="nav-title">Pórtico Cruda 2025</span>
+  </div>
+  <button class="nav-tab active" onclick="goPanel(0,this)">
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="3" fill="currentColor"/><path d="M8 2v2M8 12v2M2 8h2M12 8h2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    Operador × Dosificación
+    <span class="num">Amb. 1</span>
+  </button>
+  <button class="nav-tab" onclick="goPanel(1,this)">
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="5" height="5" rx="1" fill="currentColor" opacity=".5"/><rect x="9" y="2" width="5" height="5" rx="1" fill="currentColor"/><rect x="2" y="9" width="5" height="5" rx="1" fill="currentColor"/><rect x="9" y="9" width="5" height="5" rx="1" fill="currentColor" opacity=".5"/></svg>
+    Consumo Mensual / Diario
+    <span class="num">Amb. 2</span>
+  </button>
+</nav>
+
+<!-- ═══════════════════════════════════════════
+     AMBIENTE 1 — Operador × Turbidez / Dosificación
+════════════════════════════════════════════ -->
+<div class="panel active" id="p0">
+
+  <div class="kpi-row">
+    <div class="kpi" style="--kc:#4f9eff"><div class="kpi-lbl">Operadores activos</div><div class="kpi-val">6</div><div class="kpi-sub">año 2025</div></div>
+    <div class="kpi" style="--kc:#2ce8a4"><div class="kpi-lbl">Dosis prom. gral.</div><div class="kpi-val">13.8</div><div class="kpi-sub">gr/m³</div></div>
+    <div class="kpi" style="--kc:#f5b942"><div class="kpi-lbl">Kg coag. prom./día</div><div class="kpi-val">76.8</div><div class="kpi-sub">kg/día promedio</div></div>
+    <div class="kpi" style="--kc:#b78bfa"><div class="kpi-lbl">Rango más frecuente</div><div class="kpi-val">0–50</div><div class="kpi-sub">UNT — 5,147 registros</div></div>
+  </div>
+
+  <!-- Gráfica principal: dosis por operador y rango -->
+  <div class="card mb20">
+    <div class="card-hd">Dosis aplicada promedio (gr/m³) por operador según rango de turbidez</div>
+    <div class="card-sub">Cada línea = un operador · Eje X = rango UNT · Eje Y = dosis gr/m³</div>
+    <div class="cw" style="height:280px"><canvas id="c1_dosis"></canvas></div>
+  </div>
+
+  <div class="g2">
+    <!-- Kg coagulante por operador y rango -->
+    <div class="card">
+      <div class="card-hd">Kg coagulante promedio por operador y rango</div>
+      <div class="card-sub">Barras agrupadas · selecciona operador abajo</div>
+      <div class="tabs" id="t1_op"></div>
+      <div class="cw" style="height:220px"><canvas id="c1_kg"></canvas></div>
+    </div>
+
+    <!-- Tabla resumen operadores -->
+    <div class="card">
+      <div class="card-hd">Resumen por operador — promedio general</div>
+      <table class="otbl">
+        <thead><tr><th>Operador</th><th>Turb. (UNT)</th><th>Dosis (gr/m³)</th><th>Kg/día</th><th>Días</th><th>Nivel</th></tr></thead>
+        <tbody id="op_tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Scatter: turbidez vs kg por operador -->
+  <div class="card mb20">
+    <div class="card-hd">Relación turbidez → Kg coagulante por operador</div>
+    <div class="card-sub">Cada punto = promedio de un día · agrupado por operador</div>
+    <div class="leg" id="leg_scatter"></div>
+    <div class="cw" style="height:260px"><canvas id="c1_scatter"></canvas></div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════
+     AMBIENTE 2 — Consumo Mensual / Diario
+════════════════════════════════════════════ -->
+<div class="panel" id="p1">
+
+  <!-- SECCIÓN A: Resumen mes a mes -->
+  <div class="div-label">Resumen consolidado — mes a mes (promedio diario)</div>
+
+  <div class="kpi-row">
+    <div class="kpi" style="--kc:#4f9eff"><div class="kpi-lbl">Mes más alto turbidez</div><div class="kpi-val">Abril</div><div class="kpi-sub">444 UNT prom.</div></div>
+    <div class="kpi" style="--kc:#ff6b6b"><div class="kpi-lbl">Mes más costoso</div><div class="kpi-val">Mayo</div><div class="kpi-sub">$50.33/m³</div></div>
+    <div class="kpi" style="--kc:#2ce8a4"><div class="kpi-lbl">Mes más económico</div><div class="kpi-val">Enero</div><div class="kpi-sub">$12.42/m³</div></div>
+    <div class="kpi" style="--kc:#b78bfa"><div class="kpi-lbl">Mayor producción</div><div class="kpi-val">Sep</div><div class="kpi-sub">6,286 m³/día</div></div>
+  </div>
+
+  <div class="g2 mb20">
+    <!-- Gráfica mensual multi-variable -->
+    <div class="card">
+      <div class="card-hd">Indicadores mensuales promediados</div>
+      <div class="tabs" id="t2_var">
+        <button class="tab on" onclick="switchM2('turb',this)">Turbidez</button>
+        <button class="tab" onclick="switchM2('dosis',this)">Dosis</button>
+        <button class="tab" onclick="switchM2('kg',this)">Kg coag.</button>
+        <button class="tab" onclick="switchM2('costo',this)">Costo $/m³</button>
+        <button class="tab" onclick="switchM2('m3',this)">m³ prod.</button>
+      </div>
+      <div class="cw" style="height:200px"><canvas id="c2_monthly"></canvas></div>
+    </div>
+
+    <!-- Tabla resumen mensual -->
+    <div class="card" style="overflow-x:auto">
+      <div class="card-hd">Tabla consolidada por mes</div>
+      <table class="mtbl">
+        <thead><tr><th>Mes</th><th>Turb.</th><th>Dosis</th><th>Kg coag.</th><th>$/m³</th><th>m³/día</th></tr></thead>
+        <tbody id="monthly_tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- SECCIÓN B: Detalle diario por mes -->
+  <div class="div-label">Detalle diario por mes</div>
+
+  <div class="day-controls">
+    <label>Mes:</label>
+    <select id="sel_mes" onchange="renderDaily()">
+      <option value="enero">Enero</option><option value="febrero">Febrero</option>
+      <option value="marzo">Marzo</option><option value="abril">Abril</option>
+      <option value="mayo">Mayo</option><option value="junio">Junio</option>
+      <option value="julio">Julio</option><option value="agosto">Agosto</option>
+      <option value="septiembre">Septiembre</option><option value="octubre">Octubre</option>
+      <option value="noviembre">Noviembre</option><option value="diciembre">Diciembre</option>
+    </select>
+    <label style="margin-left:8px">Variable:</label>
+    <select id="sel_var" onchange="renderDaily()">
+      <option value="turb">Turbidez (UNT)</option>
+      <option value="dosis">Dosis aplicada (gr/m³)</option>
+      <option value="kg">Kg coagulante</option>
+      <option value="costo">Costo $/m³</option>
+      <option value="m3">Producción m³</option>
+    </select>
+    <span id="day_stats" style="font-size:11px;color:var(--muted);font-family:var(--mono);margin-left:auto"></span>
+  </div>
+
+  <div class="g32 mb20">
+    <div class="card">
+      <div class="card-hd" id="daily_title">Enero — Turbidez diaria (UNT)</div>
+      <div class="cw" style="height:230px"><canvas id="c2_daily"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-hd">Calor de turbidez — días del mes</div>
+      <div class="card-sub">Color = intensidad turbidez</div>
+      <div id="heatmap_labels" style="display:flex;justify-content:space-around;font-size:9px;color:var(--muted);font-family:var(--mono);margin-bottom:4px">
+        <span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span>
+      </div>
+      <div class="hmap" id="heatmap"></div>
+      <div style="display:flex;align-items:center;gap:6px;margin-top:10px;font-size:10px;color:var(--muted)">
+        <span>Bajo</span>
+        <div style="flex:1;height:6px;border-radius:3px;background:linear-gradient(to right,#1a3a5c,#4f9eff,#f5b942,#ff6b6b)"></div>
+        <span>Alto</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabla diaria del mes seleccionado -->
+  <div class="card mb20">
+    <div class="card-hd" id="daily_tbl_title">Detalle día a día — Enero</div>
+    <div style="overflow-x:auto">
+      <table class="mtbl" id="daily_table">
+        <thead><tr><th style="text-align:left">Día</th><th>Turbidez (UNT)</th><th>Dosis (gr/m³)</th><th>Kg coag.</th><th>Costo $/m³</th><th>m³ prod.</th></tr></thead>
+        <tbody id="daily_tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- ════════════════════════ SCRIPTS ════════════════════════ -->
+<script>
+/* ── DATA ── */
+const OP_RANGO = [
+  {Op:'Caballero',Rango:'0-50',   dosis:10.0, kg:64.97},
+  {Op:'Caballero',Rango:'51-100', dosis:15.08,kg:92.96},
+  {Op:'Caballero',Rango:'101-200',dosis:22.13,kg:114.27},
+  {Op:'Caballero',Rango:'201-300',dosis:29.33,kg:170.75},
+  {Op:'Caballero',Rango:'301-500',dosis:37.38,kg:223.38},
+  {Op:'Caballero',Rango:'501-1000',dosis:38.0,kg:221.65},
+  {Op:'Caballero',Rango:'1001-3000',dosis:50.67,kg:289.4},
+  {Op:'Cardenas',Rango:'0-50',    dosis:6.83, kg:42.67},
+  {Op:'Cardenas',Rango:'51-100',  dosis:13.52,kg:86.35},
+  {Op:'Cardenas',Rango:'101-200', dosis:20.0, kg:97.81},
+  {Op:'Cardenas',Rango:'501-1000',dosis:38.0, kg:197.54},
+  {Op:'Cardenas',Rango:'1001-3000',dosis:56.8,kg:218.99},
+  {Op:'Carrillo',Rango:'0-50',    dosis:7.53, kg:42.22},
+  {Op:'Carrillo',Rango:'51-100',  dosis:13.68,kg:72.06},
+  {Op:'Carrillo',Rango:'101-200', dosis:21.42,kg:116.51},
+  {Op:'Carrillo',Rango:'201-300', dosis:28.5, kg:151.35},
+  {Op:'Carrillo',Rango:'301-500', dosis:33.43,kg:186.19},
+  {Op:'Carrillo',Rango:'501-1000',dosis:38.7, kg:211.1},
+  {Op:'Carrillo',Rango:'1001-3000',dosis:50.8,kg:238.54},
+  {Op:'Carrillo',Rango:'+3000',   dosis:76.26,kg:411.76},
+  {Op:'Castro',  Rango:'0-50',    dosis:8.32, kg:46.15},
+  {Op:'Castro',  Rango:'51-100',  dosis:14.31,kg:76.63},
+  {Op:'Castro',  Rango:'101-200', dosis:22.04,kg:124.36},
+  {Op:'Castro',  Rango:'201-300', dosis:31.38,kg:178.03},
+  {Op:'Castro',  Rango:'301-500', dosis:33.21,kg:188.19},
+  {Op:'Castro',  Rango:'501-1000',dosis:41.05,kg:232.25},
+  {Op:'Castro',  Rango:'1001-3000',dosis:44.85,kg:261.77},
+  {Op:'Castro',  Rango:'+3000',   dosis:89.08,kg:490.25},
+  {Op:'Miranda', Rango:'0-50',    dosis:8.95, kg:58.99},
+  {Op:'Miranda', Rango:'51-100',  dosis:13.69,kg:91.62},
+  {Op:'Miranda', Rango:'101-200', dosis:16.5, kg:107.76},
+  {Op:'Miranda', Rango:'201-300', dosis:27.5, kg:180.61},
+  {Op:'Miranda', Rango:'301-500', dosis:20.5, kg:133.86},
+  {Op:'Miranda', Rango:'501-1000',dosis:39.86,kg:261.08},
+  {Op:'Miranda', Rango:'1001-3000',dosis:38.0,kg:248.98},
+  {Op:'Santander',Rango:'0-50',   dosis:7.73, kg:42.01},
+  {Op:'Santander',Rango:'51-100', dosis:12.83,kg:72.21},
+  {Op:'Santander',Rango:'101-200',dosis:22.25,kg:125.84},
+  {Op:'Santander',Rango:'201-300',dosis:25.53,kg:144.66},
+  {Op:'Santander',Rango:'301-500',dosis:31.51,kg:165.2},
+  {Op:'Santander',Rango:'501-1000',dosis:34.24,kg:176.83},
+  {Op:'Santander',Rango:'1001-3000',dosis:42.38,kg:231.06},
+  {Op:'Santander',Rango:'+3000',  dosis:64.24,kg:343.42},
+];
+
+const OP_SUMMARY = [
+  {name:'Santander',turb:221.73,dosis:13.47,kg:73.48,dias:345},
+  {name:'Carrillo', turb:226.07,dosis:13.91,kg:75.30,dias:364},
+  {name:'Castro',   turb:216.78,dosis:14.06,kg:78.72,dias:340},
+  {name:'Miranda',  turb:78.80, dosis:11.84,kg:78.04,dias:20},
+  {name:'Cardenas', turb:104.07,dosis:10.62,kg:60.05,dias:18},
+  {name:'Caballero',turb:166.17,dosis:18.52,kg:110.21,dias:23},
+];
+
+const MONTHLY = [
+  {mes:'Ene',mesF:'enero',    turb:17.22, dosis:5.37, kg:27.75, costo:12.42,m3:4910.68},
+  {mes:'Feb',mesF:'febrero',  turb:38.44, dosis:7.49, kg:40.15, costo:17.54,m3:5046.65},
+  {mes:'Mar',mesF:'marzo',    turb:79.72, dosis:9.61, kg:52.91, costo:22.33,m3:5401.08},
+  {mes:'Abr',mesF:'abril',    turb:444.3, dosis:19.98,kg:107.2, costo:46.04,m3:5050.7},
+  {mes:'May',mesF:'mayo',     turb:411.32,dosis:21.75,kg:115.12,costo:50.33,m3:5022.51},
+  {mes:'Jun',mesF:'junio',    turb:248.43,dosis:19.73,kg:93.54, costo:37.28,m3:5616.14},
+  {mes:'Jul',mesF:'julio',    turb:74.67, dosis:10.9, kg:53.64, costo:23.72,m3:5003.25},
+  {mes:'Ago',mesF:'agosto',   turb:99.55, dosis:11.92,kg:66.79, costo:27.38,m3:5418.99},
+  {mes:'Sep',mesF:'septiembre',turb:100.98,dosis:11.97,kg:78.59,costo:27.42,m3:6285.53},
+  {mes:'Oct',mesF:'octubre',  turb:286.82,dosis:18.25,kg:109.59,costo:41.88,m3:5816.42},
+  {mes:'Nov',mesF:'noviembre',turb:98.58, dosis:11.3, kg:62.36, costo:27.82,m3:4912.89},
+  {mes:'Dic',mesF:'diciembre',turb:337.82,dosis:18.87,kg:114.15,costo:42.0, m3:6020.93},
+];
+
+const DAILY = {"enero":[{"Dia":1,"turb":11.64,"dosis":5.0,"kg":24.06,"costo":11.36,"m3":4627.5},{"Dia":2,"turb":13.31,"dosis":5.0,"kg":22.14,"costo":11.28,"m3":4287.3},{"Dia":3,"turb":14.35,"dosis":5.0,"kg":24.48,"costo":11.44,"m3":4689.75},{"Dia":4,"turb":9.38,"dosis":5.0,"kg":24.99,"costo":11.58,"m3":4727.55},{"Dia":5,"turb":24.28,"dosis":5.5,"kg":25.46,"costo":13.06,"m3":4266.9},{"Dia":6,"turb":28.07,"dosis":6.67,"kg":32.46,"costo":15.69,"m3":4439.55},{"Dia":7,"turb":12.51,"dosis":5.29,"kg":27.1,"costo":12.41,"m3":4778.7},{"Dia":8,"turb":12.06,"dosis":5.0,"kg":25.37,"costo":12.16,"m3":4591.8},{"Dia":9,"turb":9.91,"dosis":5.0,"kg":25.28,"costo":11.69,"m3":4739.1},{"Dia":10,"turb":65.77,"dosis":9.67,"kg":47.89,"costo":22.55,"m3":4687.95},{"Dia":11,"turb":25.99,"dosis":5.79,"kg":30.36,"costo":13.69,"m3":4876.35},{"Dia":12,"turb":15.69,"dosis":5.0,"kg":25.8,"costo":11.42,"m3":4946.4},{"Dia":13,"turb":9.71,"dosis":5.0,"kg":25.31,"costo":11.48,"m3":4829.4},{"Dia":14,"turb":10.63,"dosis":5.0,"kg":26.03,"costo":11.47,"m3":4971.45},{"Dia":15,"turb":10.83,"dosis":5.0,"kg":25.55,"costo":11.51,"m3":4862.7},{"Dia":16,"turb":76.24,"dosis":7.0,"kg":35.39,"costo":16.41,"m3":4714.65},{"Dia":17,"turb":9.38,"dosis":5.0,"kg":25.32,"costo":11.43,"m3":4852.95},{"Dia":18,"turb":25.91,"dosis":6.46,"kg":34.04,"costo":14.73,"m3":5054.7},{"Dia":19,"turb":16.03,"dosis":5.0,"kg":26.6,"costo":11.43,"m3":5114.4},{"Dia":20,"turb":15.47,"dosis":5.0,"kg":30.78,"costo":11.38,"m3":5927.85},{"Dia":21,"turb":10.33,"dosis":5.0,"kg":27.69,"costo":11.24,"m3":5410.05},{"Dia":22,"turb":9.04,"dosis":5.0,"kg":27.0,"costo":11.54,"m3":5130.0},{"Dia":23,"turb":7.45,"dosis":5.0,"kg":28.47,"costo":11.59,"m3":5397.3},{"Dia":24,"turb":21.78,"dosis":5.21,"kg":24.34,"costo":12.33,"m3":4305.3},{"Dia":25,"turb":8.06,"dosis":5.0,"kg":26.64,"costo":11.37,"m3":5133.15},{"Dia":26,"turb":7.59,"dosis":5.0,"kg":27.1,"costo":11.55,"m3":5141.1},{"Dia":27,"turb":8.75,"dosis":5.0,"kg":26.96,"costo":11.47,"m3":5147.7},{"Dia":28,"turb":7.53,"dosis":5.0,"kg":27.05,"costo":11.61,"m3":5104.65},{"Dia":29,"turb":7.06,"dosis":5.0,"kg":26.92,"costo":11.49,"m3":5133.15},{"Dia":30,"turb":18.99,"dosis":5.0,"kg":27.37,"costo":11.27,"m3":5339.85},{"Dia":31,"turb":10.18,"dosis":5.0,"kg":26.29,"costo":11.51,"m3":5001.9}],"febrero":[{"Dia":1,"turb":11.84,"dosis":5.0,"kg":26.65,"costo":11.81,"m3":4943.4},{"Dia":2,"turb":11.17,"dosis":5.0,"kg":27.25,"costo":11.87,"m3":5032.65},{"Dia":3,"turb":218.19,"dosis":12.92,"kg":70.01,"costo":30.12,"m3":5099.55},{"Dia":4,"turb":11.96,"dosis":5.29,"kg":28.61,"costo":12.17,"m3":5146.8},{"Dia":5,"turb":9.77,"dosis":5.0,"kg":26.63,"costo":11.62,"m3":5021.55},{"Dia":6,"turb":8.41,"dosis":5.0,"kg":27.36,"costo":11.65,"m3":5146.65},{"Dia":7,"turb":7.4,"dosis":5.0,"kg":27.17,"costo":12.0,"m3":4964.85},{"Dia":8,"turb":6.77,"dosis":5.0,"kg":27.34,"costo":11.56,"m3":5182.8},{"Dia":9,"turb":6.39,"dosis":5.0,"kg":26.51,"costo":11.57,"m3":5020.95},{"Dia":10,"turb":45.24,"dosis":6.21,"kg":33.86,"costo":15.1,"m3":4946.1},{"Dia":11,"turb":34.91,"dosis":11.58,"kg":54.77,"costo":27.45,"m3":4682.4},{"Dia":12,"turb":27.6,"dosis":5.79,"kg":31.9,"costo":13.79,"m3":5074.5},{"Dia":13,"turb":25.65,"dosis":6.88,"kg":37.48,"costo":16.14,"m3":5119.05},{"Dia":14,"turb":110.88,"dosis":12.96,"kg":71.78,"costo":31.3,"m3":5072.4},{"Dia":15,"turb":55.85,"dosis":9.25,"kg":50.81,"costo":21.99,"m3":5063.4},{"Dia":16,"turb":25.8,"dosis":6.38,"kg":34.8,"costo":14.99,"m3":5083.2},{"Dia":17,"turb":52.75,"dosis":8.21,"kg":44.38,"costo":19.14,"m3":5071.35},{"Dia":18,"turb":51.32,"dosis":10.67,"kg":58.18,"costo":24.65,"m3":5172.3},{"Dia":19,"turb":39.99,"dosis":10.17,"kg":54.9,"costo":23.59,"m3":5099.55},{"Dia":20,"turb":39.35,"dosis":9.75,"kg":52.69,"costo":22.14,"m3":5211.9},{"Dia":21,"turb":37.22,"dosis":6.92,"kg":37.37,"costo":15.95,"m3":5150.7},{"Dia":22,"turb":42.96,"dosis":8.0,"kg":43.88,"costo":18.3,"m3":5250.75},{"Dia":23,"turb":21.5,"dosis":6.58,"kg":36.21,"costo":15.1,"m3":5253.75},{"Dia":24,"turb":16.8,"dosis":6.0,"kg":33.23,"costo":13.99,"m3":5204.55},{"Dia":25,"turb":27.43,"dosis":6.38,"kg":35.29,"costo":14.73,"m3":5248.05},{"Dia":26,"turb":36.57,"dosis":7.58,"kg":41.95,"costo":17.84,"m3":5142.75},{"Dia":27,"turb":42.22,"dosis":8.08,"kg":39.16,"costo":18.99,"m3":4404.9},{"Dia":28,"turb":50.27,"dosis":9.17,"kg":44.02,"costo":21.51,"m3":4495.35}],"marzo":[{"Dia":1,"turb":57.7,"dosis":9.58,"kg":52.94,"costo":23.45,"m3":4956.75},{"Dia":2,"turb":51.42,"dosis":6.58,"kg":35.45,"costo":15.14,"m3":5123.55},{"Dia":3,"turb":608.0,"dosis":18.0,"kg":82.42,"costo":41.54,"m3":4311.3},{"Dia":4,"turb":202.85,"dosis":22.0,"kg":82.25,"costo":49.67,"m3":3649.2},{"Dia":5,"turb":58.51,"dosis":12.42,"kg":50.06,"costo":28.91,"m3":4050.15},{"Dia":6,"turb":62.55,"dosis":10.58,"kg":75.72,"costo":27.41,"m3":6040.5},{"Dia":7,"turb":36.95,"dosis":9.58,"kg":63.53,"costo":21.73,"m3":6402.15},{"Dia":8,"turb":20.56,"dosis":6.58,"kg":43.94,"costo":14.95,"m3":6440.25},{"Dia":9,"turb":20.52,"dosis":6.0,"kg":38.78,"costo":13.76,"m3":6170.25},{"Dia":10,"turb":19.6,"dosis":5.79,"kg":36.3,"costo":13.27,"m3":6008.7},{"Dia":11,"turb":22.86,"dosis":6.0,"kg":38.99,"costo":13.65,"m3":6266.4},{"Dia":12,"turb":16.58,"dosis":6.0,"kg":39.31,"costo":13.77,"m3":6251.85},{"Dia":13,"turb":18.23,"dosis":6.0,"kg":39.01,"costo":13.61,"m3":6276.9},{"Dia":14,"turb":39.72,"dosis":8.83,"kg":57.83,"costo":19.86,"m3":6372.45},{"Dia":15,"turb":47.61,"dosis":8.08,"kg":53.16,"costo":18.32,"m3":6356.25},{"Dia":16,"turb":64.47,"dosis":10.0,"kg":61.98,"costo":22.69,"m3":6043.8},{"Dia":17,"turb":28.88,"dosis":7.25,"kg":46.07,"costo":16.42,"m3":6194.55},{"Dia":18,"turb":109.86,"dosis":12.83,"kg":68.46,"costo":30.56,"m3":4911.9},{"Dia":19,"turb":95.28,"dosis":11.17,"kg":63.68,"costo":27.55,"m3":5074.95},{"Dia":20,"turb":117.29,"dosis":11.42,"kg":63.59,"costo":27.06,"m3":5142.9},{"Dia":21,"turb":59.41,"dosis":10.75,"kg":56.24,"costo":25.34,"m3":4911.45},{"Dia":22,"turb":54.81,"dosis":8.0,"kg":41.88,"costo":19.36,"m3":4752.0},{"Dia":23,"turb":30.34,"dosis":6.0,"kg":32.36,"costo":13.73,"m3":5162.85},{"Dia":24,"turb":21.39,"dosis":6.0,"kg":32.89,"costo":13.77,"m3":5231.7},{"Dia":25,"turb":26.32,"dosis":6.0,"kg":33.36,"costo":13.83,"m3":5286.6},{"Dia":26,"turb":29.09,"dosis":7.08,"kg":36.79,"costo":16.39,"m3":4972.5},{"Dia":27,"turb":14.59,"dosis":6.0,"kg":30.6,"costo":13.71,"m3":4889.7},{"Dia":28,"turb":28.92,"dosis":7.33,"kg":39.5,"costo":17.06,"m3":5071.5},{"Dia":29,"turb":394.63,"dosis":24.08,"kg":128.57,"costo":54.96,"m3":5082.6},{"Dia":30,"turb":72.48,"dosis":12.92,"kg":66.26,"costo":29.26,"m3":5109.0},{"Dia":31,"turb":39.75,"dosis":9.17,"kg":48.35,"costo":21.61,"m3":4918.95}],"abril":[{"Dia":1,"turb":43.22,"dosis":9.0,"kg":47.67,"costo":21.08,"m3":4951.95},{"Dia":2,"turb":77.04,"dosis":9.75,"kg":52.19,"costo":22.89,"m3":5014.95},{"Dia":3,"turb":64.61,"dosis":8.88,"kg":46.91,"costo":21.09,"m3":4919.55},{"Dia":4,"turb":99.97,"dosis":11.25,"kg":61.89,"costo":25.95,"m3":5218.65},{"Dia":5,"turb":45.4,"dosis":8.58,"kg":49.4,"costo":21.06,"m3":5142.15},{"Dia":6,"turb":29.56,"dosis":7.58,"kg":42.03,"costo":17.37,"m3":5299.5},{"Dia":7,"turb":21.24,"dosis":6.25,"kg":34.37,"costo":14.4,"m3":5228.7},{"Dia":8,"turb":1619.67,"dosis":27.22,"kg":136.38,"costo":57.87,"m3":3626.55},{"Dia":9,"turb":343.91,"dosis":29.75,"kg":161.71,"costo":67.12,"m3":5270.25},{"Dia":10,"turb":94.06,"dosis":13.17,"kg":72.51,"costo":29.76,"m3":5333.4},{"Dia":11,"turb":92.28,"dosis":13.75,"kg":76.14,"costo":32.18,"m3":5184.6},{"Dia":12,"turb":35.2,"dosis":8.67,"kg":46.23,"costo":21.16,"m3":4824.9},{"Dia":13,"turb":34.28,"dosis":6.67,"kg":36.2,"costo":15.44,"m3":5123.1},{"Dia":14,"turb":37.88,"dosis":7.58,"kg":43.11,"costo":17.73,"m3":5328.9},{"Dia":15,"turb":52.33,"dosis":8.0,"kg":43.26,"costo":18.4,"m3":5156.85},{"Dia":16,"turb":35.95,"dosis":7.42,"kg":40.27,"costo":17.62,"m3":5022.15},{"Dia":17,"turb":20.57,"dosis":6.58,"kg":36.67,"costo":15.23,"m3":5275.8},{"Dia":18,"turb":12.27,"dosis":6.0,"kg":29.8,"costo":13.58,"m3":4805.55},{"Dia":19,"turb":14.72,"dosis":5.71,"kg":29.35,"costo":13.02,"m3":4971.6},{"Dia":20,"turb":55.1,"dosis":10.92,"kg":54.82,"costo":24.92,"m3":4805.55},{"Dia":21,"turb":1786.64,"dosis":44.92,"kg":225.4,"costo":102.21,"m3":4837.2},{"Dia":22,"turb":289.37,"dosis":41.0,"kg":220.93,"costo":93.46,"m3":5176.05},{"Dia":23,"turb":529.36,"dosis":35.42,"kg":185.76,"costo":82.69,"m3":4896.9},{"Dia":24,"turb":403.91,"dosis":33.38,"kg":181.35,"costo":75.44,"m3":5268.6},{"Dia":25,"turb":959.58,"dosis":41.62,"kg":228.88,"costo":95.16,"m3":5266.65},{"Dia":26,"turb":802.18,"dosis":38.67,"kg":215.75,"costo":88.77,"m3":5323.2},{"Dia":27,"turb":712.08,"dosis":41.21,"kg":224.71,"costo":96.28,"m3":5105.4},{"Dia":28,"turb":3550.83,"dosis":43.9,"kg":240.35,"costo":116.95,"m3":4230.9},{"Dia":29,"turb":854.01,"dosis":29.83,"kg":171.16,"costo":68.03,"m3":5610.45},{"Dia":30,"turb":611.63,"dosis":36.75,"kg":180.66,"costo":74.48,"m3":5300.85}],"mayo":[{"Dia":1,"turb":102.12,"dosis":22.67,"kg":120.19,"costo":51.9,"m3":5086.8},{"Dia":2,"turb":1080.92,"dosis":23.33,"kg":132.01,"costo":56.02,"m3":5265.3},{"Dia":3,"turb":2651.9,"dosis":50.08,"kg":249.23,"costo":122.35,"m3":4789.35},{"Dia":4,"turb":84.65,"dosis":14.5,"kg":78.84,"costo":34.53,"m3":5097.0},{"Dia":5,"turb":494.31,"dosis":28.29,"kg":162.12,"costo":68.66,"m3":5178.9},{"Dia":6,"turb":237.3,"dosis":25.75,"kg":153.94,"costo":63.79,"m3":5301.9},{"Dia":7,"turb":1571.33,"dosis":40.75,"kg":233.23,"costo":96.07,"m3":5340.75},{"Dia":8,"turb":1461.12,"dosis":39.25,"kg":224.26,"costo":93.25,"m3":5348.25},{"Dia":9,"turb":519.11,"dosis":39.08,"kg":218.47,"costo":96.32,"m3":4970.55},{"Dia":10,"turb":91.69,"dosis":18.0,"kg":98.88,"costo":41.45,"m3":5233.8},{"Dia":11,"turb":83.13,"dosis":16.33,"kg":104.63,"costo":37.35,"m3":6126.0},{"Dia":12,"turb":60.73,"dosis":11.5,"kg":67.17,"costo":26.27,"m3":5574.75},{"Dia":13,"turb":59.8,"dosis":10.0,"kg":52.77,"costo":23.18,"m3":4993.8},{"Dia":14,"turb":65.24,"dosis":9.5,"kg":52.79,"costo":22.03,"m3":5256.6},{"Dia":15,"turb":55.14,"dosis":10.0,"kg":47.51,"costo":20.4,"m3":5007.6},{"Dia":16,"turb":93.29,"dosis":12.0,"kg":60.23,"costo":27.46,"m3":4810.95},{"Dia":17,"turb":1115.44,"dosis":37.33,"kg":171.44,"costo":81.49,"m3":3852.45},{"Dia":18,"turb":1429.6,"dosis":44.42,"kg":199.67,"costo":84.82,"m3":5214.9},{"Dia":19,"turb":189.14,"dosis":23.83,"kg":129.33,"costo":55.43,"m3":5100.0},{"Dia":20,"turb":143.67,"dosis":22.83,"kg":126.91,"costo":52.1,"m3":5331.45},{"Dia":21,"turb":93.43,"dosis":20.96,"kg":99.07,"costo":47.54,"m3":4576.35},{"Dia":22,"turb":171.75,"dosis":21.58,"kg":99.04,"costo":49.58,"m3":4380.75},{"Dia":23,"turb":85.61,"dosis":17.17,"kg":95.95,"costo":39.08,"m3":5405.7},{"Dia":24,"turb":62.53,"dosis":15.58,"kg":83.02,"costo":35.41,"m3":5128.5},{"Dia":25,"turb":36.86,"dosis":9.75,"kg":54.18,"costo":22.01,"m3":5389.95},{"Dia":26,"turb":56.38,"dosis":8.42,"kg":41.08,"costo":19.44,"m3":4624.05},{"Dia":27,"turb":236.07,"dosis":17.08,"kg":85.3,"costo":40.12,"m3":4613.7},{"Dia":28,"turb":276.05,"dosis":28.0,"kg":143.64,"costo":65.69,"m3":4845.45},{"Dia":29,"turb":59.89,"dosis":14.75,"kg":78.85,"costo":34.82,"m3":5001.3},{"Dia":30,"turb":45.07,"dosis":9.58,"kg":36.04,"costo":24.14,"m3":3348.9},{"Dia":31,"turb":37.68,"dosis":12.0,"kg":69.0,"costo":27.67,"m3":5502.0}],"junio":[{"Dia":1,"turb":22.6,"dosis":10.58,"kg":55.18,"costo":24.33,"m3":4958.85},{"Dia":2,"turb":21.99,"dosis":8.58,"kg":46.75,"costo":19.56,"m3":5228.85},{"Dia":3,"turb":24.17,"dosis":8.25,"kg":41.55,"costo":18.93,"m3":4809.15},{"Dia":4,"turb":54.43,"dosis":10.5,"kg":54.2,"costo":25.39,"m3":4689.75},{"Dia":5,"turb":48.18,"dosis":11.5,"kg":65.05,"costo":28.72,"m3":5046.0},{"Dia":6,"turb":34.93,"dosis":10.58,"kg":63.96,"costo":25.04,"m3":5569.2},{"Dia":7,"turb":33.75,"dosis":8.0,"kg":43.04,"costo":18.69,"m3":5059.65},{"Dia":8,"turb":29.28,"dosis":7.17,"kg":39.23,"costo":16.31,"m3":5272.95},{"Dia":9,"turb":28.37,"dosis":6.83,"kg":42.1,"costo":15.74,"m3":5882.1},{"Dia":10,"turb":56.74,"dosis":10.83,"kg":67.47,"costo":25.45,"m3":5818.8},{"Dia":11,"turb":35.98,"dosis":9.58,"kg":62.85,"costo":22.28,"m3":6180.6},{"Dia":12,"turb":40.2,"dosis":9.58,"kg":61.81,"costo":21.85,"m3":6196.05},{"Dia":13,"turb":454.87,"dosis":30.83,"kg":201.28,"costo":71.1,"m3":6201.45},{"Dia":14,"turb":2791.99,"dosis":49.67,"kg":318.58,"costo":114.09,"m3":6144.3},{"Dia":15,"turb":214.69,"dosis":23.0,"kg":147.5,"costo":53.05,"m3":6075.6},{"Dia":16,"turb":118.99,"dosis":29.5,"kg":150.69,"costo":58.84,"m3":5384.7},{"Dia":17,"turb":149.86,"dosis":25.0,"kg":77.76,"costo":27.4,"m3":6217.35},{"Dia":18,"turb":98.93,"dosis":23.42,"kg":79.85,"costo":28.34,"m3":6168.45},{"Dia":19,"turb":49.95,"dosis":16.17,"kg":53.17,"costo":18.53,"m3":6272.4},{"Dia":20,"turb":58.91,"dosis":14.58,"kg":39.31,"costo":13.77,"m3":6251.7},{"Dia":21,"turb":52.19,"dosis":13.5,"kg":0.0,"costo":0.0,"m3":6252.0},{"Dia":22,"turb":36.71,"dosis":14.58,"kg":0.0,"costo":0.0,"m3":6274.2},{"Dia":23,"turb":179.74,"dosis":15.17,"kg":0.0,"costo":0.0,"m3":6260.1},{"Dia":24,"turb":611.93,"dosis":33.25,"kg":77.37,"costo":27.76,"m3":6175.35},{"Dia":25,"turb":364.76,"dosis":42.58,"kg":233.59,"costo":97.83,"m3":5187.3},{"Dia":26,"turb":116.22,"dosis":31.08,"kg":159.78,"costo":73.02,"m3":4791.45},{"Dia":27,"turb":89.13,"dosis":25.08,"kg":123.24,"costo":57.41,"m3":4695.75},{"Dia":28,"turb":193.28,"dosis":24.67,"kg":136.43,"costo":56.93,"m3":5244.15},{"Dia":29,"turb":994.01,"dosis":39.62,"kg":216.32,"costo":91.65,"m3":5217.0},{"Dia":30,"turb":446.12,"dosis":28.25,"kg":148.05,"costo":66.29,"m3":4959.15}],"julio":[{"Dia":1,"turb":61.2,"dosis":14.58,"kg":80.17,"costo":34.19,"m3":5137.65},{"Dia":2,"turb":56.11,"dosis":13.58,"kg":75.25,"costo":31.68,"m3":5202.15},{"Dia":3,"turb":64.73,"dosis":12.0,"kg":65.87,"costo":27.92,"m3":5169.0},{"Dia":4,"turb":482.99,"dosis":20.33,"kg":61.18,"costo":25.48,"m3":5247.3},{"Dia":5,"turb":391.63,"dosis":32.83,"kg":100.26,"costo":41.77,"m3":5251.8},{"Dia":6,"turb":169.74,"dosis":23.25,"kg":124.48,"costo":53.82,"m3":5115.75},{"Dia":7,"turb":76.41,"dosis":15.17,"kg":80.95,"costo":35.61,"m3":4983.9},{"Dia":8,"turb":51.32,"dosis":13.67,"kg":74.23,"costo":32.86,"m3":4954.95},{"Dia":9,"turb":35.44,"dosis":8.58,"kg":42.78,"costo":20.04,"m3":4653.45},{"Dia":10,"turb":36.09,"dosis":8.5,"kg":41.77,"costo":19.93,"m3":4612.95},{"Dia":11,"turb":60.16,"dosis":9.0,"kg":48.72,"costo":20.95,"m3":5101.8},{"Dia":12,"turb":45.36,"dosis":8.29,"kg":45.0,"costo":19.29,"m3":5110.5},{"Dia":13,"turb":18.84,"dosis":6.58,"kg":36.45,"costo":15.24,"m3":5238.45},{"Dia":14,"turb":19.58,"dosis":6.83,"kg":38.69,"costo":15.95,"m3":5307.6},{"Dia":15,"turb":40.76,"dosis":8.29,"kg":46.55,"costo":19.14,"m3":5328.45},{"Dia":16,"turb":29.8,"dosis":7.88,"kg":43.43,"costo":18.14,"m3":5230.35},{"Dia":17,"turb":19.13,"dosis":6.79,"kg":36.03,"costo":15.78,"m3":4792.35},{"Dia":18,"turb":36.74,"dosis":8.62,"kg":44.58,"costo":19.99,"m3":4899.45},{"Dia":19,"turb":39.34,"dosis":9.58,"kg":51.85,"costo":22.21,"m3":5112.75},{"Dia":20,"turb":13.95,"dosis":7.58,"kg":41.74,"costo":17.97,"m3":5095.95},{"Dia":21,"turb":16.3,"dosis":6.54,"kg":34.69,"costo":15.21,"m3":5001.15},{"Dia":22,"turb":31.51,"dosis":8.58,"kg":46.77,"costo":20.42,"m3":5010.15},{"Dia":23,"turb":31.57,"dosis":8.25,"kg":45.58,"costo":20.24,"m3":4932.75},{"Dia":24,"turb":33.37,"dosis":7.54,"kg":39.49,"costo":17.54,"m3":4931.85},{"Dia":25,"turb":32.2,"dosis":8.38,"kg":44.47,"costo":19.63,"m3":4958.25},{"Dia":26,"turb":18.81,"dosis":6.79,"kg":35.99,"costo":15.87,"m3":4966.8},{"Dia":27,"turb":41.28,"dosis":9.75,"kg":51.17,"costo":22.58,"m3":4965.15},{"Dia":28,"turb":21.19,"dosis":7.08,"kg":37.13,"costo":16.76,"m3":4854.15},{"Dia":29,"turb":22.09,"dosis":7.42,"kg":39.33,"costo":17.26,"m3":4989.0},{"Dia":30,"turb":28.42,"dosis":8.29,"kg":45.43,"costo":18.69,"m3":5345.4},{"Dia":31,"turb":288.64,"dosis":17.5,"kg":62.71,"costo":43.03,"m3":3599.7}],"agosto":[{"Dia":1,"turb":30.68,"dosis":9.5,"kg":49.15,"costo":22.67,"m3":4834.05},{"Dia":2,"turb":54.25,"dosis":11.0,"kg":75.49,"costo":24.82,"m3":6605.7},{"Dia":3,"turb":15.67,"dosis":7.88,"kg":51.73,"costo":17.89,"m3":6336.9},{"Dia":4,"turb":15.24,"dosis":6.79,"kg":43.08,"costo":15.56,"m3":6043.05},{"Dia":5,"turb":41.22,"dosis":8.46,"kg":46.05,"costo":19.26,"m3":5238.9},{"Dia":6,"turb":45.11,"dosis":9.5,"kg":51.64,"costo":21.74,"m3":5201.7},{"Dia":7,"turb":131.81,"dosis":14.83,"kg":81.47,"costo":34.23,"m3":5219.55},{"Dia":8,"turb":631.44,"dosis":20.75,"kg":113.2,"costo":47.36,"m3":5233.95},{"Dia":9,"turb":282.31,"dosis":20.67,"kg":113.13,"costo":47.07,"m3":5249.7},{"Dia":10,"turb":93.74,"dosis":14.42,"kg":73.28,"costo":33.02,"m3":4903.65},{"Dia":11,"turb":335.42,"dosis":21.75,"kg":118.39,"costo":50.39,"m3":5157.0},{"Dia":12,"turb":93.15,"dosis":15.5,"kg":79.82,"costo":36.16,"m3":4858.2},{"Dia":13,"turb":57.09,"dosis":13.08,"kg":78.29,"costo":30.66,"m3":5642.55},{"Dia":14,"turb":48.07,"dosis":11.33,"kg":73.84,"costo":26.01,"m3":6229.95},{"Dia":15,"turb":45.3,"dosis":10.54,"kg":61.96,"costo":24.01,"m3":5540.25},{"Dia":16,"turb":39.85,"dosis":8.58,"kg":42.0,"costo":20.39,"m3":4589.85},{"Dia":17,"turb":151.08,"dosis":15.67,"kg":77.48,"costo":35.38,"m3":4824.15},{"Dia":18,"turb":26.68,"dosis":11.08,"kg":54.16,"costo":25.68,"m3":4700.55},{"Dia":19,"turb":225.14,"dosis":14.17,"kg":79.4,"costo":32.19,"m3":5409.6},{"Dia":20,"turb":165.17,"dosis":20.67,"kg":115.17,"costo":47.44,"m3":5311.8},{"Dia":21,"turb":47.4,"dosis":11.58,"kg":63.28,"costo":26.08,"m3":5277.6},{"Dia":22,"turb":34.51,"dosis":9.33,"kg":49.31,"costo":21.75,"m3":4991.4},{"Dia":23,"turb":35.47,"dosis":8.58,"kg":47.51,"costo":19.67,"m3":5284.2},{"Dia":24,"turb":29.61,"dosis":9.17,"kg":50.96,"costo":20.8,"m3":5359.8},{"Dia":25,"turb":19.68,"dosis":7.79,"kg":42.96,"costo":18.06,"m3":5207.25},{"Dia":26,"turb":284.37,"dosis":19.08,"kg":103.75,"costo":43.8,"m3":5178.75},{"Dia":27,"turb":24.28,"dosis":8.62,"kg":47.82,"costo":19.69,"m3":5390.4},{"Dia":28,"turb":18.1,"dosis":7.71,"kg":50.56,"costo":17.81,"m3":6213.0},{"Dia":29,"turb":13.41,"dosis":6.29,"kg":41.33,"costo":14.32,"m3":6324.3},{"Dia":30,"turb":14.78,"dosis":6.0,"kg":32.58,"costo":13.43,"m3":5311.8},{"Dia":31,"turb":35.91,"dosis":9.33,"kg":61.71,"costo":21.38,"m3":6319.05}],"septiembre":[{"Dia":1,"turb":28.4,"dosis":9.17,"kg":60.54,"costo":20.77,"m3":6383.25},{"Dia":2,"turb":25.46,"dosis":9.5,"kg":62.45,"costo":21.78,"m3":6277.95},{"Dia":3,"turb":100.16,"dosis":19.42,"kg":127.17,"costo":44.03,"m3":6338.85},{"Dia":4,"turb":36.03,"dosis":9.83,"kg":64.17,"costo":22.16,"m3":6343.2},{"Dia":5,"turb":38.05,"dosis":10.58,"kg":70.85,"costo":24.15,"m3":6441.0},{"Dia":6,"turb":30.8,"dosis":9.17,"kg":60.09,"costo":20.7,"m3":6361.95},{"Dia":7,"turb":15.74,"dosis":8.33,"kg":55.42,"costo":19.04,"m3":6381.15},{"Dia":8,"turb":20.62,"dosis":7.25,"kg":47.79,"costo":16.45,"m3":6370.8},{"Dia":9,"turb":16.88,"dosis":7.58,"kg":50.58,"costo":17.12,"m3":6470.25},{"Dia":10,"turb":29.73,"dosis":8.0,"kg":53.21,"costo":18.16,"m3":6417.9},{"Dia":11,"turb":26.44,"dosis":7.67,"kg":51.38,"costo":17.59,"m3":6404.4},{"Dia":12,"turb":31.0,"dosis":8.83,"kg":57.87,"costo":19.85,"m3":6387.6},{"Dia":13,"turb":27.65,"dosis":9.67,"kg":63.56,"costo":21.64,"m3":6432.9},{"Dia":14,"turb":20.89,"dosis":9.0,"kg":59.01,"costo":20.22,"m3":6397.65},{"Dia":15,"turb":17.26,"dosis":7.58,"kg":49.74,"costo":17.15,"m3":6354.0},{"Dia":16,"turb":32.43,"dosis":5.67,"kg":36.86,"costo":12.78,"m3":6370.5},{"Dia":17,"turb":32.04,"dosis":9.08,"kg":59.25,"costo":20.52,"m3":6331.05},{"Dia":18,"turb":47.21,"dosis":10.67,"kg":69.53,"costo":24.15,"m3":6319.8},{"Dia":19,"turb":447.61,"dosis":27.71,"kg":181.13,"costo":63.56,"m3":6237.9},{"Dia":20,"turb":1515.18,"dosis":40.21,"kg":263.99,"costo":90.62,"m3":6436.65},{"Dia":21,"turb":45.62,"dosis":13.5,"kg":89.73,"costo":30.37,"m3":6471.0},{"Dia":22,"turb":21.41,"dosis":11.83,"kg":78.91,"costo":26.68,"m3":6483.6},{"Dia":23,"turb":97.03,"dosis":17.25,"kg":113.35,"costo":39.58,"m3":6229.65},{"Dia":24,"turb":51.18,"dosis":15.25,"kg":98.48,"costo":34.41,"m3":6274.35},{"Dia":25,"turb":36.64,"dosis":12.38,"kg":81.25,"costo":28.21,"m3":6321.75},{"Dia":26,"turb":25.77,"dosis":9.92,"kg":63.56,"costo":22.48,"m3":6239.55},{"Dia":27,"turb":55.19,"dosis":11.75,"kg":78.18,"costo":27.0,"m3":6345.9},{"Dia":28,"turb":49.25,"dosis":11.25,"kg":73.37,"costo":25.69,"m3":6256.8},{"Dia":29,"turb":36.43,"dosis":7.25,"kg":44.95,"costo":23.7,"m3":4239.3},{"Dia":30,"turb":71.35,"dosis":13.92,"kg":91.34,"costo":31.96,"m3":6245.25}],"octubre":[{"Dia":1,"turb":53.3,"dosis":12.42,"kg":80.71,"costo":28.56,"m3":6229.05},{"Dia":2,"turb":43.35,"dosis":10.25,"kg":66.62,"costo":23.38,"m3":6235.65},{"Dia":3,"turb":52.11,"dosis":13.08,"kg":80.55,"costo":30.35,"m3":5797.95},{"Dia":4,"turb":52.4,"dosis":13.25,"kg":86.62,"costo":30.22,"m3":6264.75},{"Dia":5,"turb":34.95,"dosis":11.17,"kg":70.42,"costo":25.62,"m3":5999.85},{"Dia":6,"turb":23.25,"dosis":8.21,"kg":52.9,"costo":19.8,"m3":5917.8},{"Dia":7,"turb":28.48,"dosis":8.0,"kg":52.45,"costo":18.24,"m3":6299.4},{"Dia":8,"turb":37.46,"dosis":9.42,"kg":60.76,"costo":21.46,"m3":6210.75},{"Dia":9,"turb":39.63,"dosis":9.0,"kg":66.51,"costo":24.35,"m3":5978.85},{"Dia":10,"turb":42.18,"dosis":8.29,"kg":53.27,"costo":19.14,"m3":6117.3},{"Dia":11,"turb":81.08,"dosis":11.25,"kg":68.24,"costo":26.0,"m3":5926.05},{"Dia":12,"turb":364.85,"dosis":31.08,"kg":202.42,"costo":71.23,"m3":6233.1},{"Dia":13,"turb":203.79,"dosis":25.58,"kg":167.51,"costo":59.79,"m3":6144.75},{"Dia":14,"turb":113.92,"dosis":20.75,"kg":136.16,"costo":47.24,"m3":6305.55},{"Dia":15,"turb":54.77,"dosis":14.75,"kg":85.71,"costo":33.61,"m3":5622.75},{"Dia":16,"turb":147.2,"dosis":16.92,"kg":107.1,"costo":38.47,"m3":6132.0},{"Dia":17,"turb":521.51,"dosis":22.67,"kg":145.3,"costo":53.46,"m3":5970.9},{"Dia":18,"turb":2621.54,"dosis":58.38,"kg":355.43,"costo":133.7,"m3":5759.85},{"Dia":19,"turb":90.89,"dosis":16.92,"kg":107.76,"costo":38.94,"m3":6006.75},{"Dia":20,"turb":69.72,"dosis":12.25,"kg":79.08,"costo":27.59,"m3":6262.2},{"Dia":21,"turb":89.41,"dosis":14.25,"kg":94.42,"costo":32.15,"m3":6432.45},{"Dia":22,"turb":204.33,"dosis":25.08,"kg":143.35,"costo":57.65,"m3":5336.4},{"Dia":23,"turb":155.1,"dosis":19.17,"kg":86.54,"costo":42.32,"m3":4430.25},{"Dia":24,"turb":1210.11,"dosis":44.08,"kg":240.53,"costo":99.73,"m3":5288.55},{"Dia":25,"turb":2109.94,"dosis":46.33,"kg":240.42,"costo":106.09,"m3":5078.7},{"Dia":26,"turb":173.93,"dosis":25.83,"kg":144.97,"costo":58.86,"m3":5402.85},{"Dia":27,"turb":61.51,"dosis":20.08,"kg":112.66,"costo":45.21,"m3":5455.95},{"Dia":28,"turb":51.52,"dosis":12.0,"kg":68.3,"costo":27.56,"m3":5428.8},{"Dia":29,"turb":57.52,"dosis":9.17,"kg":51.41,"costo":21.0,"m3":5355.15},{"Dia":30,"turb":55.63,"dosis":8.0,"kg":44.55,"costo":18.29,"m3":5346.0},{"Dia":31,"turb":46.08,"dosis":8.0,"kg":44.63,"costo":18.31,"m3":5338.65}],"noviembre":[{"Dia":1,"turb":49.62,"dosis":9.17,"kg":51.27,"costo":20.79,"m3":5396.7},{"Dia":2,"turb":21.88,"dosis":6.75,"kg":37.98,"costo":15.6,"m3":5329.5},{"Dia":3,"turb":17.7,"dosis":6.0,"kg":31.79,"costo":13.93,"m3":5004.6},{"Dia":4,"turb":37.25,"dosis":8.42,"kg":40.04,"costo":19.3,"m3":4491.3},{"Dia":5,"turb":322.44,"dosis":20.83,"kg":117.35,"costo":47.81,"m3":5309.7},{"Dia":6,"turb":57.63,"dosis":10.42,"kg":56.58,"costo":23.73,"m3":5221.65},{"Dia":7,"turb":47.95,"dosis":8.58,"kg":46.43,"costo":19.69,"m3":5045.25},{"Dia":8,"turb":34.87,"dosis":8.83,"kg":46.65,"costo":19.94,"m3":5124.0},{"Dia":9,"turb":30.01,"dosis":8.0,"kg":42.17,"costo":18.15,"m3":5092.35},{"Dia":10,"turb":21.41,"dosis":6.58,"kg":34.79,"costo":14.92,"m3":5104.5},{"Dia":11,"turb":48.13,"dosis":7.5,"kg":39.99,"costo":17.18,"m3":5114.4},{"Dia":12,"turb":47.67,"dosis":7.92,"kg":39.78,"costo":18.12,"m3":4825.5},{"Dia":13,"turb":45.38,"dosis":8.58,"kg":45.15,"costo":19.34,"m3":5120.85},{"Dia":14,"turb":45.37,"dosis":7.58,"kg":38.17,"costo":17.97,"m3":4753.35},{"Dia":15,"turb":43.03,"dosis":9.33,"kg":62.09,"costo":25.77,"m3":5277.45},{"Dia":16,"turb":88.91,"dosis":11.0,"kg":77.13,"costo":31.91,"m3":5295.45},{"Dia":17,"turb":480.61,"dosis":25.25,"kg":177.45,"costo":74.77,"m3":5167.81},{"Dia":18,"turb":656.39,"dosis":37.0,"kg":246.28,"costo":108.13,"m3":5051.25},{"Dia":19,"turb":52.05,"dosis":18.75,"kg":106.62,"costo":43.87,"m3":5314.8},{"Dia":20,"turb":248.84,"dosis":21.25,"kg":88.16,"costo":51.86,"m3":3969.0},{"Dia":21,"turb":37.5,"dosis":10.0,"kg":34.09,"costo":23.93,"m3":3137.4},{"Dia":22,"turb":19.55,"dosis":7.17,"kg":23.62,"costo":16.5,"m3":3117.6},{"Dia":23,"turb":150.05,"dosis":15.33,"kg":53.86,"costo":36.77,"m3":3269.55},{"Dia":24,"turb":27.72,"dosis":8.0,"kg":29.32,"costo":18.31,"m3":3512.7},{"Dia":25,"turb":21.79,"dosis":6.58,"kg":25.81,"costo":15.4,"m3":3702.0},{"Dia":26,"turb":18.94,"dosis":6.0,"kg":30.75,"costo":13.89,"m3":4849.8},{"Dia":27,"turb":15.68,"dosis":6.0,"kg":37.3,"costo":13.79,"m3":5914.8},{"Dia":28,"turb":13.73,"dosis":6.0,"kg":39.54,"costo":13.86,"m3":6250.2},{"Dia":29,"turb":10.59,"dosis":6.0,"kg":39.08,"costo":13.55,"m3":6318.45},{"Dia":30,"turb":244.67,"dosis":20.33,"kg":131.45,"costo":45.68,"m3":6304.8}],"diciembre":[{"Dia":1,"turb":755.44,"dosis":39.0,"kg":242.96,"costo":87.29,"m3":5919.3},{"Dia":2,"turb":652.09,"dosis":32.88,"kg":200.5,"costo":73.67,"m3":5865.75},{"Dia":3,"turb":352.85,"dosis":32.67,"kg":124.85,"costo":43.33,"m3":6306.9},{"Dia":4,"turb":101.3,"dosis":24.62,"kg":157.3,"costo":55.38,"m3":6203.1},{"Dia":5,"turb":2231.56,"dosis":58.38,"kg":375.27,"costo":133.22,"m3":6128.25},{"Dia":6,"turb":789.53,"dosis":42.75,"kg":277.6,"costo":97.17,"m3":6253.2},{"Dia":7,"turb":195.74,"dosis":31.5,"kg":207.89,"costo":71.19,"m3":6394.5},{"Dia":8,"turb":3551.59,"dosis":64.92,"kg":352.0,"costo":159.4,"m3":5682.9},{"Dia":9,"turb":523.44,"dosis":35.12,"kg":248.9,"costo":83.61,"m3":6526.8},{"Dia":10,"turb":69.02,"dosis":20.08,"kg":130.63,"costo":44.81,"m3":6396.3},{"Dia":11,"turb":55.87,"dosis":14.75,"kg":92.98,"costo":33.96,"m3":5974.95},{"Dia":12,"turb":38.93,"dosis":10.0,"kg":59.58,"costo":22.69,"m3":5748.3},{"Dia":13,"turb":28.91,"dosis":8.58,"kg":56.19,"costo":19.53,"m3":6297.3},{"Dia":14,"turb":29.77,"dosis":9.0,"kg":58.43,"costo":20.27,"m3":6309.9},{"Dia":15,"turb":18.6,"dosis":9.08,"kg":59.67,"costo":20.61,"m3":6346.35},{"Dia":16,"turb":18.24,"dosis":7.58,"kg":49.79,"costo":17.2,"m3":6344.25},{"Dia":17,"turb":17.04,"dosis":6.0,"kg":35.23,"costo":13.85,"m3":5578.05},{"Dia":18,"turb":16.82,"dosis":6.0,"kg":39.19,"costo":13.67,"m3":6279.9},{"Dia":19,"turb":230.71,"dosis":11.17,"kg":87.22,"costo":36.05,"m3":5757.6},{"Dia":20,"turb":69.7,"dosis":12.33,"kg":77.2,"costo":28.78,"m3":5914.65},{"Dia":21,"turb":463.7,"dosis":30.08,"kg":134.97,"costo":47.73,"m3":6255.6},{"Dia":22,"turb":25.63,"dosis":7.75,"kg":47.16,"costo":17.52,"m3":5883.75},{"Dia":23,"turb":71.17,"dosis":12.08,"kg":66.66,"costo":28.15,"m3":5412.6},{"Dia":24,"turb":31.78,"dosis":8.0,"kg":47.55,"costo":17.94,"m3":5809.5},{"Dia":25,"turb":61.72,"dosis":12.58,"kg":81.56,"costo":28.62,"m3":6152.7},{"Dia":26,"turb":17.26,"dosis":7.38,"kg":43.32,"costo":16.38,"m3":5806.05},{"Dia":27,"turb":14.14,"dosis":6.79,"kg":32.31,"costo":15.79,"m3":4544.7},{"Dia":28,"turb":11.33,"dosis":6.0,"kg":35.85,"costo":13.32,"m3":5919.15},{"Dia":29,"turb":9.82,"dosis":6.0,"kg":37.69,"costo":13.75,"m3":5999.7},{"Dia":30,"turb":9.98,"dosis":6.0,"kg":39.03,"costo":13.56,"m3":6304.95},{"Dia":31,"turb":8.85,"dosis":6.0,"kg":39.05,"costo":13.51,"m3":6331.8}]};
+
+/* ── COLORS ── */
+const OP_COLORS = {
+  Santander:'#4f9eff',Carrillo:'#2ce8a4',Castro:'#f5b942',
+  Miranda:'#b78bfa',Cardenas:'#ff9f6b',Caballero:'#ff6b6b'
+};
+const RANGOS_ORDER = ['0-50','51-100','101-200','201-300','301-500','501-1000','1001-3000','+3000'];
+Chart.defaults.color='#6b7794';
+Chart.defaults.font.family="'DM Sans',sans-serif";
+Chart.defaults.font.size=11;
+const GC='rgba(255,255,255,.05)';
+
+/* ── PANEL SWITCH ── */
+function goPanel(i,btn){
+  document.querySelectorAll('.panel').forEach((p,j)=>p.classList.toggle('active',j===i));
+  document.querySelectorAll('.nav-tab').forEach((t,j)=>t.classList.toggle('active',j===i));
+}
+
+/* ══════════════ AMBIENTE 1 ══════════════ */
+const ops = Object.keys(OP_COLORS);
+
+// — Dosis line chart —
+new Chart(document.getElementById('c1_dosis'),{
+  type:'line',
+  data:{
+    labels: RANGOS_ORDER,
+    datasets: ops.map(op=>({
+      label:op,
+      data: RANGOS_ORDER.map(r=>{
+        const f=OP_RANGO.find(d=>d.Op===op&&d.Rango===r);
+        return f?f.dosis:null;
+      }),
+      borderColor:OP_COLORS[op],
+      backgroundColor:OP_COLORS[op]+'22',
+      borderWidth:2,
+      pointRadius:4,
+      pointHoverRadius:6,
+      tension:.35,
+      spanGaps:true,
+    }))
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'right',labels:{boxWidth:10,padding:12,font:{size:11}}}},
+    scales:{
+      x:{grid:{color:GC},title:{display:true,text:'Rango turbidez (UNT)',font:{size:11}}},
+      y:{grid:{color:GC},title:{display:true,text:'Dosis aplicada (gr/m³)',font:{size:11}}}
+    }
+  }
+});
+
+// — Kg chart per op (filterable) —
+let kgChart=null;
+const tOps=document.getElementById('t1_op');
+ops.forEach((op,i)=>{
+  const b=document.createElement('button');
+  b.className='tab'+(i===0?' on':'');
+  b.textContent=op;
+  b.onclick=()=>{
+    document.querySelectorAll('#t1_op .tab').forEach(t=>t.classList.remove('on'));
+    b.classList.add('on');
+    renderKg(op);
+  };
+  tOps.appendChild(b);
+});
+function renderKg(op){
+  if(kgChart)kgChart.destroy();
+  const rows=RANGOS_ORDER.map(r=>{const f=OP_RANGO.find(d=>d.Op===op&&d.Rango===r);return f?f.kg:0;});
+  kgChart=new Chart(document.getElementById('c1_kg'),{
+    type:'bar',
+    data:{labels:RANGOS_ORDER,datasets:[{data:rows,backgroundColor:OP_COLORS[op]+'44',borderColor:OP_COLORS[op],borderWidth:1.5,borderRadius:5}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{x:{grid:{color:GC},ticks:{font:{size:10}}},y:{grid:{color:GC},title:{display:true,text:'Kg coag. prom.',font:{size:11}}}}
+    }
+  });
+}
+renderKg('Santander');
+
+// — Operator summary table —
+const tb=document.getElementById('op_tbody');
+OP_SUMMARY.forEach(o=>{
+  const lv=o.turb<100?['p-lo','Baja']:o.turb<250?['p-md','Media']:['p-hi','Alta'];
+  tb.innerHTML+=`<tr><td style="font-weight:500;color:${OP_COLORS[o.name]||'#fff'}">${o.name}</td><td class="mono">${o.turb.toFixed(1)}</td><td class="mono">${o.dosis.toFixed(1)}</td><td class="mono">${o.kg.toFixed(1)}</td><td class="mono" style="color:var(--muted)">${o.dias}d</td><td><span class="pill ${lv[0]}">${lv[1]}</span></td></tr>`;
+});
+
+// — Scatter turbidez vs kg —
+const legS=document.getElementById('leg_scatter');
+ops.forEach(op=>{legS.innerHTML+=`<div class="leg-i"><span class="leg-sq" style="background:${OP_COLORS[op]}"></span>${op}</div>`;});
+new Chart(document.getElementById('c1_scatter'),{
+  type:'scatter',
+  data:{datasets:ops.map(op=>({
+    label:op,
+    data:RANGOS_ORDER.map(r=>{const f=OP_RANGO.find(d=>d.Op===op&&d.Rango===r);return f?{x:parseFloat(r.replace(/[+>]/g,'').split('-')[0]),y:f.kg}:null;}).filter(Boolean),
+    backgroundColor:OP_COLORS[op]+'88',
+    borderColor:OP_COLORS[op],
+    borderWidth:1,
+    pointRadius:5,
+    pointHoverRadius:7,
+  }))},
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:d=>`${d.dataset.label}: Turb ~${d.raw.x} | Kg ${d.raw.y.toFixed(1)}`}}},
+    scales:{
+      x:{grid:{color:GC},type:'logarithmic',title:{display:true,text:'Turbidez referencia (UNT, esc. log)',font:{size:11}}},
+      y:{grid:{color:GC},title:{display:true,text:'Kg coagulante promedio',font:{size:11}}}
+    }
+  }
+});
+
+/* ══════════════ AMBIENTE 2 ══════════════ */
+// — Monthly table —
+const maxTurb=Math.max(...MONTHLY.map(d=>d.turb));
+const maxCosto=Math.max(...MONTHLY.map(d=>d.costo));
+const mtb=document.getElementById('monthly_tbody');
+MONTHLY.forEach(d=>{
+  const hiT=d.turb===maxTurb?' class="hi"':'',hiC=d.costo===maxCosto?' class="hi"':'';
+  const loT=d.turb===Math.min(...MONTHLY.map(x=>x.turb))?' class="lo"':'';
+  mtb.innerHTML+=`<tr><td>${d.mesF}</td><td${hiT||loT} class="mono">${d.turb.toFixed(1)}</td><td class="mono">${d.dosis.toFixed(1)}</td><td class="mono">${d.kg.toFixed(1)}</td><td${hiC} class="mono">$${d.costo.toFixed(2)}</td><td class="mono">${d.m3.toLocaleString('es-CO',{maximumFractionDigits:0})}</td></tr>`;
+});
+
+// — Monthly chart —
+let m2Chart=null;
+const M2_CFG={
+  turb: {data:MONTHLY.map(d=>d.turb), color:'#4f9eff',label:'Turbidez (UNT)'},
+  dosis:{data:MONTHLY.map(d=>d.dosis),color:'#2ce8a4',label:'Dosis (gr/m³)'},
+  kg:   {data:MONTHLY.map(d=>d.kg),   color:'#f5b942',label:'Kg coag.'},
+  costo:{data:MONTHLY.map(d=>d.costo),color:'#ff6b6b',label:'Costo $/m³'},
+  m3:   {data:MONTHLY.map(d=>d.m3),   color:'#b78bfa',label:'m³ prod.'},
+};
+function switchM2(key,btn){
+  document.querySelectorAll('#t2_var .tab').forEach(t=>t.classList.remove('on'));
+  btn.classList.add('on');
+  if(m2Chart)m2Chart.destroy();
+  const c=M2_CFG[key];
+  m2Chart=new Chart(document.getElementById('c2_monthly'),{
+    type:'bar',
+    data:{labels:MONTHLY.map(d=>d.mes),datasets:[{data:c.data,backgroundColor:c.color+'33',borderColor:c.color,borderWidth:1.5,borderRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{x:{grid:{color:GC},ticks:{autoSkip:false}},y:{grid:{color:GC}}}
+    }
+  });
+}
+switchM2('turb',document.querySelector('#t2_var .tab'));
+
+// — Daily chart & heatmap —
+let dailyChart=null;
+const DAILY_LABELS={turb:'Turbidez (UNT)',dosis:'Dosis aplicada (gr/m³)',kg:'Kg coagulante',costo:'Costo $/m³',m3:'Producción m³'};
+const DAILY_COLORS={turb:'#4f9eff',dosis:'#2ce8a4',kg:'#f5b942',costo:'#ff6b6b',m3:'#b78bfa'};
+
+function turbColor(v,min,max){
+  const t=max===min?0:(v-min)/(max-min);
+  if(t<0.33)return`rgba(79,158,255,${0.3+t*1.5})`;
+  if(t<0.66)return`rgba(245,185,66,${0.5+t})`;
+  return`rgba(255,107,107,${0.6+t*0.4})`;
+}
+
+function renderDaily(){
+  const mes=document.getElementById('sel_mes').value;
+  const varK=document.getElementById('sel_var').value;
+  const days=DAILY[mes];
+  const vals=days.map(d=>d[varK]);
+  const mn=Math.min(...vals),mx=Math.max(...vals),avg=vals.reduce((a,b)=>a+b,0)/vals.length;
+
+  document.getElementById('daily_title').textContent=
+    mes.charAt(0).toUpperCase()+mes.slice(1)+' — '+DAILY_LABELS[varK]+' diario';
+  document.getElementById('daily_tbl_title').textContent=
+    'Detalle día a día — '+mes.charAt(0).toUpperCase()+mes.slice(1);
+  document.getElementById('day_stats').textContent=
+    `mín ${mn.toFixed(1)}  ·  prom ${avg.toFixed(1)}  ·  máx ${mx.toFixed(1)}`;
+
+  if(dailyChart)dailyChart.destroy();
+  const col=DAILY_COLORS[varK];
+  dailyChart=new Chart(document.getElementById('c2_daily'),{
+    type:'bar',
+    data:{
+      labels:days.map(d=>'D'+d.Dia),
+      datasets:[{
+        data:vals,
+        backgroundColor:vals.map(v=>turbColor(v,mn,mx)),
+        borderColor:col,borderWidth:0,borderRadius:3,
+      }]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:d=>`Día ${days[d.dataIndex].Dia}: ${d.raw.toFixed(1)}`}}},
+      scales:{x:{grid:{color:GC},ticks:{font:{size:9},autoSkip:true,maxTicksLimit:16}},y:{grid:{color:GC}}}
+    }
+  });
+
+  // Heatmap turbidez
+  const turbVals=days.map(d=>d.turb);
+  const tmn=Math.min(...turbVals),tmx=Math.max(...turbVals);
+  const hm=document.getElementById('heatmap');
+  hm.innerHTML='';
+  // pad to start on Monday (assume day 1 is varying; use index-based)
+  days.forEach(d=>{
+    const cell=document.createElement('div');
+    cell.className='hcell';
+    cell.style.background=turbColor(d.turb,tmn,tmx);
+    cell.title=`Día ${d.Dia}: turb ${d.turb.toFixed(1)} UNT`;
+    cell.textContent=d.Dia;
+    hm.appendChild(cell);
+  });
+
+  // Table
+  const dtb=document.getElementById('daily_tbody');
+  dtb.innerHTML='';
+  days.forEach(d=>{
+    const isHi=d[varK]===mx,isLo=d[varK]===mn;
+    const cl=isHi?' class="hi"':isLo?' class="lo"':'';
+    dtb.innerHTML+=`<tr><td style="font-weight:500">Día ${d.Dia}</td><td${varK==='turb'?cl:''} class="mono">${d.turb.toFixed(1)}</td><td${varK==='dosis'?cl:''} class="mono">${d.dosis.toFixed(1)}</td><td${varK==='kg'?cl:''} class="mono">${d.kg.toFixed(1)}</td><td${varK==='costo'?cl:''} class="mono">$${d.costo.toFixed(2)}</td><td${varK==='m3'?cl:''} class="mono">${d.m3.toLocaleString('es-CO',{maximumFractionDigits:0})}</td></tr>`;
+  });
+}
+renderDaily();
+</script>
+</body>
+</html>
